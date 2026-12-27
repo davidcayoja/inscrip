@@ -156,7 +156,7 @@ class _Encabezado extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         const Text(
-          'J H O N       A N D R E W S',
+          'J O H N       A N D R E W S',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 16,
