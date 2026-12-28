@@ -9,7 +9,14 @@ import 'form_inscripcion.dart';
 /// Elige un alumno de la gestión actual (tablas de curso de `control`) para
 /// reinscribirlo en la nueva gestión.
 class Reinscripcion extends StatefulWidget {
-  const Reinscripcion({super.key, required this.gestion, this.repositorio});
+  const Reinscripcion({
+    super.key,
+    required this.institucion,
+    required this.gestion,
+    this.repositorio,
+  });
+
+  final String institucion;
 
   final int gestion;
 
@@ -48,7 +55,11 @@ class _ReinscripcionState extends State<Reinscripcion> {
   void _elegir(AlumnoControl a) => Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (_) => FormInscripcion(gestion: widget.gestion, alumno: a),
+      builder: (_) => FormInscripcion(
+        institucion: widget.institucion,
+        gestion: widget.gestion,
+        alumno: a,
+      ),
     ),
   );
 

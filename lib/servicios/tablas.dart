@@ -14,6 +14,9 @@ class Tablas {
   /// el cobro de matrícula/inscripción se decide en docs/CONSIDERACIONES.md.
   static const String ingresosEgresos = 'ingresos_egresos';
 
+  /// Datos generales de la institución (solo lectura).
+  static const String configura = 'configura';
+
   // Las tablas de alumnos son una por curso y se llaman como el curso
   // (PKINDER, 1BASICO, …): ver servicios/cursos.dart.
 }

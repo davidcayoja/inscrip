@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inscrip/config/tema.dart';
+import 'package:inscrip/modelos/configuracion.dart';
 import 'package:inscrip/modelos/inscripcion.dart';
 import 'package:inscrip/pantallas/form_inscripcion.dart';
 import 'package:inscrip/pantallas/inicio.dart';
 import 'package:inscrip/pantallas/lista_inscripciones.dart';
 import 'package:inscrip/pantallas/reinscripcion.dart';
 import 'package:inscrip/servicios/inscripciones_repositorio.dart';
+
+/// Nombre largo, para probar que el título se adapta al ancho.
+const kNombre = 'UNIDAD EDUCATIVA CRISTIANA PRIVADA JOHN ANDREWS';
 
 AlumnoControl alumno(String curso, int numero, String nombre) => AlumnoControl(
   curso: curso,
@@ -22,6 +26,14 @@ AlumnoControl alumno(String curso, int numero, String nombre) => AlumnoControl(
 /// Repositorio con datos ficticios, sin Supabase.
 class RepoFalso implements InscripcionesRepositorio {
   String estado = 'Pendiente';
+  Map<String, dynamic>? configura = {
+    'nombre_inst': kNombre,
+    'gestion_inscrip': 2031,
+  };
+
+  @override
+  Future<Configuracion> leerConfiguracion() async =>
+      Configuracion.fromMap(configura);
 
   @override
   Future<List<AlumnoControl>> alumnosDeCurso(String curso) async => [
@@ -63,13 +75,25 @@ void main() {
   // Un desborde de diseño hace fallar la prueba.
   for (final tamano in const [Size(1280, 720), Size(700, 500)]) {
     testWidgets('las pantallas caben en $tamano', (t) async {
-      await abrir(t, const Inicio(usuario: 'a@b.c'), tamano);
+      await abrir(
+        t,
+        Inicio(usuario: 'a@b.c', repositorio: RepoFalso()),
+        tamano,
+      );
       expect(find.text('Alumno nuevo'), findsOneWidget);
-      await abrir(t, const FormInscripcion(gestion: 2027), tamano);
+      await abrir(
+        t,
+        const FormInscripcion(institucion: kNombre, gestion: 2027),
+        tamano,
+      );
       expect(find.text('Grabar.Reg.'), findsOneWidget);
       await abrir(
         t,
-        Reinscripcion(gestion: 2027, repositorio: RepoFalso()),
+        Reinscripcion(
+          institucion: kNombre,
+          gestion: 2027,
+          repositorio: RepoFalso(),
+        ),
         tamano,
       );
       expect(find.text('RETIRADO'), findsOneWidget);
@@ -82,8 +106,50 @@ void main() {
     });
   }
 
+  testWidgets('Alumno nuevo: título y gestión salen de configura', (t) async {
+    await abrir(
+      t,
+      Inicio(usuario: '', repositorio: RepoFalso()),
+      const Size(1280, 720),
+    );
+    expect(find.text('INSCRIPCIONES GESTIÓN 2031'), findsOneWidget);
+    await t.tap(find.text('Alumno nuevo'));
+    await t.pumpAndSettle();
+    expect(find.text(kNombre), findsOneWidget);
+    expect(
+      find.text('Inscripciones Alumno Nuevo\nGestión 2031'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('El menú avisa si configura no devuelve datos', (t) async {
+    await abrir(
+      t,
+      Inicio(usuario: '', repositorio: RepoFalso()..configura = null),
+      const Size(1280, 720),
+    );
+    expect(find.textContaining('no devolvió datos'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+  });
+
+  testWidgets('menú y formulario caben en una ventana angosta', (t) async {
+    const angosta = Size(400, 700);
+    await abrir(t, Inicio(usuario: 'a@b.c', repositorio: RepoFalso()), angosta);
+    expect(find.text('Alumno nuevo'), findsOneWidget);
+    await abrir(
+      t,
+      const FormInscripcion(institucion: kNombre, gestion: 2027),
+      angosta,
+    );
+    expect(find.text(kNombre), findsOneWidget);
+  });
+
   testWidgets('Grabar.Reg. valida los campos obligatorios', (t) async {
-    await abrir(t, const FormInscripcion(gestion: 2027), const Size(1280, 720));
+    await abrir(
+      t,
+      const FormInscripcion(institucion: kNombre, gestion: 2027),
+      const Size(1280, 720),
+    );
     await t.tap(find.text('Grabar.Reg.'));
     await t.pumpAndSettle();
     expect(find.text('Escriba el nombre completo'), findsOneWidget);
@@ -93,7 +159,11 @@ void main() {
   testWidgets('Reinscripción: elegir un alumno abre su formulario', (t) async {
     await abrir(
       t,
-      Reinscripcion(gestion: 2027, repositorio: RepoFalso()),
+      Reinscripcion(
+        institucion: kNombre,
+        gestion: 2027,
+        repositorio: RepoFalso(),
+      ),
       const Size(1280, 720),
     );
     await t.enterText(find.byType(TextField), 'perez');
@@ -101,7 +171,10 @@ void main() {
     expect(find.text('QUISPE MAMANI ANA'), findsNothing);
     await t.tap(find.text('PEREZ LOPEZ JUAN'));
     await t.pumpAndSettle();
-    expect(find.text('Reinscripción · gestión 2027'), findsOneWidget);
+    expect(
+      find.text('Reinscripción Alumno Antiguo\nGestión 2027'),
+      findsOneWidget,
+    );
     expect(find.text('Maria Lopez'), findsOneWidget);
   });
 

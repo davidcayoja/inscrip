@@ -21,8 +21,13 @@ flutter test
 
 `.env` (template `.env.example`, git-ignored, bundled as an asset) holds
 `SUPABASE_URL` / `SUPABASE_ANON_KEY` — the same values as `control/.env` —
-and optionally `GESTION_INSCRIPCION`. Without it, `gestionPorFecha` picks
-next year from July on.
+and optionally `GESTION_INSCRIPCION`.
+
+The institution name and enrollment year come from the Supabase table
+`configura` (`nombre_inst`, `gestion_inscrip`), read once by the menu
+(`Inicio`) and passed to every screen. `GESTION_INSCRIPCION`, then
+`gestionPorFecha` (next year from July on), are only fallbacks, and are what
+the login shows because `configura` returns no rows before signing in.
 
 ## Architecture
 

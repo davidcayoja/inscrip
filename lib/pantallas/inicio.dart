@@ -2,19 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/login_page.dart';
-import '../config/app_config.dart';
 import '../config/tema.dart';
+import '../modelos/configuracion.dart';
+import '../servicios/inscripciones_repositorio.dart';
 import '../widgets/comunes.dart';
 import 'form_inscripcion.dart';
 import 'lista_inscripciones.dart';
 import 'reinscripcion.dart';
 
 /// Menú principal, con el formato del menú de `control`.
-class Inicio extends StatelessWidget {
-  const Inicio({super.key, this.usuario});
+class Inicio extends StatefulWidget {
+  const Inicio({super.key, this.usuario, this.repositorio});
 
   /// Usuario que se muestra al pie. Por defecto, el de la sesión actual.
   final String? usuario;
+
+  /// Solo para pruebas; por defecto usa Supabase.
+  final InscripcionesRepositorio? repositorio;
+
+  @override
+  State<Inicio> createState() => _InicioState();
+}
+
+class _InicioState extends State<Inicio> {
+  late final _repo = widget.repositorio ?? InscripcionesRepositorio();
+
+  /// null mientras se lee la tabla `configura`.
+  Configuracion? _config;
+
+  @override
+  void initState() {
+    super.initState();
+    _leerConfiguracion();
+  }
+
+  Future<void> _leerConfiguracion() async {
+    setState(() => _config = null);
+    Configuracion c;
+    try {
+      c = await _repo.leerConfiguracion();
+    } catch (e) {
+      c = Configuracion.porDefecto('No se pudo leer la tabla "configura": $e');
+    }
+    if (mounted) setState(() => _config = c);
+  }
 
   Future<void> _salir(BuildContext context) async {
     await Supabase.instance.client.auth.signOut();
@@ -31,9 +62,11 @@ class Inicio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gestion = AppConfig.gestion;
+    final config = _config;
     final correo =
-        usuario ?? Supabase.instance.client.auth.currentUser?.email ?? '';
+        widget.usuario ??
+        Supabase.instance.client.auth.currentUser?.email ??
+        '';
     return Scaffold(
       body: Center(
         child: Container(
@@ -46,49 +79,70 @@ class Inicio extends StatelessWidget {
             children: [
               Column(
                 children: [
-                  _Encabezado(gestion: gestion),
+                  _Encabezado(gestion: config?.gestion),
                   Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      child: Column(
-                        children: [
-                          _Seccion(
-                            titulo: 'INSCRIPCIONES',
-                            espaciado: 2,
-                            opciones: [
-                              _Opcion(
-                                titulo: 'Alumno nuevo',
-                                onTap: () => _abrir(
-                                  context,
-                                  FormInscripcion(gestion: gestion),
+                    child: config == null
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: ColoresApp.primario,
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                            child: Column(
+                              children: [
+                                if (config.aviso != null)
+                                  _Aviso(
+                                    texto:
+                                        '${config.aviso}\nSe usa la gestión '
+                                        '${config.gestion}.',
+                                    onReintentar: _leerConfiguracion,
+                                  ),
+                                _Seccion(
+                                  titulo: 'INSCRIPCIONES',
+                                  espaciado: 2,
+                                  opciones: [
+                                    _Opcion(
+                                      titulo: 'Alumno nuevo',
+                                      onTap: () => _abrir(
+                                        context,
+                                        FormInscripcion(
+                                          institucion: config.institucion,
+                                          gestion: config.gestion,
+                                        ),
+                                      ),
+                                    ),
+                                    _Opcion(
+                                      titulo: 'Reinscripción (alumno antiguo)',
+                                      onTap: () => _abrir(
+                                        context,
+                                        Reinscripcion(
+                                          institucion: config.institucion,
+                                          gestion: config.gestion,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              _Opcion(
-                                titulo: 'Reinscripción (alumno antiguo)',
-                                onTap: () => _abrir(
-                                  context,
-                                  Reinscripcion(gestion: gestion),
+                                const SizedBox(height: 8),
+                                _Seccion(
+                                  titulo: 'C O N S U L T A S',
+                                  espaciado: 3,
+                                  opciones: [
+                                    _Opcion(
+                                      titulo: 'Lista de inscritos',
+                                      onTap: () => _abrir(
+                                        context,
+                                        ListaInscripciones(
+                                          gestion: config.gestion,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 8),
-                          _Seccion(
-                            titulo: 'C O N S U L T A S',
-                            espaciado: 3,
-                            opciones: [
-                              _Opcion(
-                                titulo: 'Lista de inscritos',
-                                onTap: () => _abrir(
-                                  context,
-                                  ListaInscripciones(gestion: gestion),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -133,7 +187,7 @@ class Inicio extends StatelessWidget {
 class _Encabezado extends StatelessWidget {
   const _Encabezado({required this.gestion});
 
-  final int gestion;
+  final int? gestion;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -167,7 +221,7 @@ class _Encabezado extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'INSCRIPCIONES GESTIÓN $gestion',
+          'INSCRIPCIONES GESTIÓN ${gestion ?? '…'}',
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 13,
@@ -176,6 +230,35 @@ class _Encabezado extends StatelessWidget {
             letterSpacing: 1.5,
           ),
         ),
+      ],
+    ),
+  );
+}
+
+/// Aviso de que faltan datos en `configura`.
+class _Aviso extends StatelessWidget {
+  const _Aviso({required this.texto, required this.onReintentar});
+
+  final String texto;
+  final VoidCallback onReintentar;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFDAD6),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            texto,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF93000A)),
+          ),
+        ),
+        TextButton(onPressed: onReintentar, child: const Text('Reintentar')),
       ],
     ),
   );

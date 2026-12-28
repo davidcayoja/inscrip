@@ -118,10 +118,14 @@ class PantallaPanel extends StatelessWidget {
     super.key,
     required this.titulo,
     required this.child,
+    this.encabezado,
     this.derecha,
     this.anchoMaximo = 866,
     this.ajustarAlto = false,
   });
+
+  /// Título principal sobre la barra (nombre de la institución).
+  final String? encabezado;
 
   final String titulo;
   final Widget child;
@@ -153,6 +157,7 @@ class PantallaPanel extends StatelessWidget {
         mainAxisSize: ajustarAlto ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (encabezado != null) TituloAdaptable(encabezado!),
           Row(
             children: [
               BotonPildora.exit(context),
@@ -160,8 +165,9 @@ class PantallaPanel extends StatelessWidget {
                 child: Text(
                   titulo,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
+                  style: TextStyle(
+                    // Subtítulo mediano cuando hay encabezado.
+                    fontSize: encabezado != null ? 13 : 18,
                     fontWeight: FontWeight.w800,
                     color: ColoresApp.primario,
                     letterSpacing: -0.5,
@@ -190,6 +196,32 @@ class PantallaPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Título centrado en una sola línea: si no entra en el ancho disponible, se
+/// reduce la letra.
+class TituloAdaptable extends StatelessWidget {
+  const TituloAdaptable(this.texto, {super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        texto,
+        maxLines: 1,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+          color: ColoresApp.primario,
+          letterSpacing: -0.4,
+        ),
+      ),
+    ),
+  );
 }
 
 /// Etiqueta en azul y negrita sobre un campo, como en los formularios de
@@ -234,6 +266,7 @@ InputDecoration decoracionCampo({
   String? ayuda,
   IconData? iconoFinal,
   IconData? iconoInicial,
+  bool comprimido = false,
 }) {
   OutlineInputBorder borde(double ancho, [Color c = ColoresApp.primario]) =>
       OutlineInputBorder(
@@ -242,14 +275,17 @@ InputDecoration decoracionCampo({
       );
   Icon? icono(IconData? i) =>
       i == null ? null : Icon(i, size: 16, color: ColoresApp.primario);
-  const caja = BoxConstraints(minWidth: 28, minHeight: 24);
+  final caja = BoxConstraints(minWidth: 28, minHeight: comprimido ? 16 : 24);
   return InputDecoration(
     hintText: ayuda,
     hintStyle: const TextStyle(color: Color(0xFF9FA2A6), fontSize: 11),
     isDense: true,
     filled: true,
     fillColor: Colors.white,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+    contentPadding: EdgeInsets.symmetric(
+      horizontal: 8,
+      vertical: comprimido ? 4 : 8,
+    ),
     prefixIcon: icono(iconoInicial),
     prefixIconConstraints: caja,
     suffixIcon: icono(iconoFinal),

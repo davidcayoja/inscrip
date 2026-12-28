@@ -55,8 +55,8 @@ class _ListaInscripcionesState extends State<ListaInscripciones> {
     ColumnaTabla('Curso', ancho: 52),
     ColumnaTabla('Nombre Estudiante', flex: 5),
     ColumnaTabla('Tipo', ancho: 66),
-    ColumnaTabla('Responsable', flex: 4),
-    ColumnaTabla('Teléfono', ancho: 80),
+    ColumnaTabla('Responsables', flex: 4),
+    ColumnaTabla('Teléfonos', ancho: 80),
     ColumnaTabla('Cuota', ancho: 56, alinear: TextAlign.right),
     ColumnaTabla('Estado', ancho: 96),
   ];

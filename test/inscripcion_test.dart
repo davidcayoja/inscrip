@@ -33,6 +33,20 @@ void main() {
     expect(i.codigoCurso, '2P');
   });
 
+  test('varios responsables se guardan en las dos partes del JSON', () {
+    const nombres = 'Ana Pérez (madre) / Luis Soto (padre)';
+    const telefonos = '71234567 / 76543210';
+    final json = armarResponsableJson(nombres, telefonos);
+    expect(json, [
+      {'responsable': nombres},
+      {'telefono': telefonos},
+    ]);
+    expect(leerResponsableJson(json), (
+      responsable: nombres,
+      telefono: telefonos,
+    ));
+  });
+
   test('validar', () {
     expect(base.validar(), isEmpty);
     const mal = Inscripcion(

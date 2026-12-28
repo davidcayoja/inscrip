@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../modelos/configuracion.dart';
 import '../modelos/inscripcion.dart';
 import 'cursos.dart';
 import 'responsable_json.dart';
@@ -52,6 +53,19 @@ class InscripcionesRepositorio {
     : _db = cliente ?? Supabase.instance.client;
 
   final SupabaseClient _db;
+
+  // ── Configuración (solo lectura) ─────────────────────────────────
+
+  /// Nombre de la institución y gestión de inscripción.
+  Future<Configuracion> leerConfiguracion() async {
+    final fila = await _db
+        .from(Tablas.configura)
+        .select('nombre_inst, gestion_inscrip')
+        .limit(1)
+        .maybeSingle()
+        .timeout(const Duration(seconds: 15));
+    return Configuracion.fromMap(fila);
+  }
 
   // ── Inscripciones ────────────────────────────────────────────────
 

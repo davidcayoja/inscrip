@@ -11,7 +11,15 @@ import '../widgets/comunes.dart';
 /// es la reinscripción de un alumno de la gestión actual (datos precargados
 /// y curso siguiente sugerido).
 class FormInscripcion extends StatefulWidget {
-  const FormInscripcion({super.key, required this.gestion, this.alumno});
+  const FormInscripcion({
+    super.key,
+    required this.institucion,
+    required this.gestion,
+    this.alumno,
+  });
+
+  /// Nombre de la institución, que encabeza la pantalla.
+  final String institucion;
 
   final int gestion;
   final AlumnoControl? alumno;
@@ -127,6 +135,7 @@ class _FormInscripcionState extends State<FormInscripcion> {
     String? ayuda,
     TextInputType? teclado,
     TextCapitalization mayusculas = TextCapitalization.none,
+    int lineasMinimas = 1,
     int lineas = 1,
     String? Function(String?)? validar,
   }) => CampoEtiquetado(
@@ -135,10 +144,53 @@ class _FormInscripcionState extends State<FormInscripcion> {
       controller: controlador,
       keyboardType: teclado,
       textCapitalization: mayusculas,
+      minLines: lineasMinimas,
       maxLines: lineas,
       style: estiloCampo,
-      decoration: decoracionCampo(ayuda: ayuda),
+      decoration: decoracionCampo(ayuda: ayuda, comprimido: true),
       validator: validar,
+    ),
+  );
+
+  /// Contenedor de los responsables. Se graba en la columna JSON `telefono`
+  /// con sus dos partes: `[{"responsable": nombres}, {"telefono": teléfonos}]`.
+  Widget _seccionResponsables() => CampoEtiquetado(
+    etiqueta: 'Responsables:',
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      decoration: BoxDecoration(
+        color: ColoresApp.filaPar,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: ColoresApp.primario),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 3,
+            child: _campo(
+              'Nombres:',
+              _responsable,
+              ayuda: 'Ana Pérez (madre) / Luis Soto (padre)',
+              teclado: TextInputType.text,
+              lineas: 3,
+              validar: _requerido,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: _campo(
+              'Teléfonos:',
+              _telefono,
+              ayuda: '71234567 / 76543210',
+              teclado: TextInputType.phone,
+              lineas: 3,
+              validar: _requerido,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -154,11 +206,12 @@ class _FormInscripcionState extends State<FormInscripcion> {
   @override
   Widget build(BuildContext context) {
     final a = widget.alumno;
-    const espacio = SizedBox(height: 8);
+    const espacio = SizedBox(height: 4);
     return PantallaPanel(
+      encabezado: widget.institucion,
       titulo: _esAntiguo
-          ? 'Reinscripción · gestión ${widget.gestion}'
-          : 'Alumno nuevo · gestión ${widget.gestion}',
+          ? 'Reinscripción Alumno Antiguo\nGestión ${widget.gestion}'
+          : 'Inscripciones Alumno Nuevo\nGestión ${widget.gestion}',
       anchoMaximo: 520,
       ajustarAlto: true,
       derecha: BotonPildora.grabar(
@@ -177,7 +230,7 @@ class _FormInscripcionState extends State<FormInscripcion> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 6,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
                     color: ColoresApp.gris,
@@ -201,7 +254,8 @@ class _FormInscripcionState extends State<FormInscripcion> {
                 isDense: true,
                 isExpanded: true,
                 style: estiloCampo,
-                decoration: decoracionCampo(),
+                iconSize: 16,
+                decoration: decoracionCampo(comprimido: true),
                 hint: const Text('Elija el curso', style: estiloCampo),
                 items: [
                   for (final c in kCursos)
@@ -233,6 +287,7 @@ class _FormInscripcionState extends State<FormInscripcion> {
                   child: InputDecorator(
                     decoration: decoracionCampo(
                       iconoFinal: Icons.calendar_today,
+                      comprimido: true,
                     ),
                     child: Text(
                       _fechaNac == null
@@ -245,20 +300,10 @@ class _FormInscripcionState extends State<FormInscripcion> {
               ),
             ),
             espacio,
-            _campo(
-              'Responsable:',
-              _responsable,
-              ayuda: 'Padre, madre o tutor',
-              validar: _requerido,
-            ),
+            _seccionResponsables(),
             espacio,
             _par(
-              _campo(
-                'Teléfono:',
-                _telefono,
-                teclado: TextInputType.phone,
-                validar: _requerido,
-              ),
+              _campo('Domicilio:', _domicilio),
               _campo(
                 'Cuota mensual Bs:',
                 _cuota,
@@ -271,9 +316,12 @@ class _FormInscripcionState extends State<FormInscripcion> {
               ),
             ),
             espacio,
-            _campo('Domicilio:', _domicilio),
-            espacio,
-            _campo('Observaciones:', _observaciones, lineas: 2),
+            _campo(
+              'Observaciones:',
+              _observaciones,
+              lineasMinimas: 2,
+              lineas: 4,
+            ),
           ],
         ),
       ),
