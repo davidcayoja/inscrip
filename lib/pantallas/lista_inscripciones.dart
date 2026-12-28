@@ -58,6 +58,7 @@ class _ListaInscripcionesState extends State<ListaInscripciones> {
     ColumnaTabla('Tipo', ancho: 66),
     ColumnaTabla('Responsables', flex: 4),
     ColumnaTabla('Teléfonos', ancho: 80),
+    ColumnaTabla('Transp.', ancho: 52),
     ColumnaTabla('Cuota', ancho: 56, alinear: TextAlign.right),
     ColumnaTabla('Estado', ancho: 96),
   ];
@@ -75,6 +76,19 @@ class _ListaInscripcionesState extends State<ListaInscripciones> {
     Celda(i.tipo.valor),
     Celda(i.responsable),
     Celda(i.telefono),
+    i.usaTransporte
+        ? const Align(
+            alignment: Alignment.centerLeft,
+            child: Tooltip(
+              message: 'Usa transporte escolar',
+              child: Icon(
+                Icons.directions_bus,
+                size: 16,
+                color: Color(0xFFF57C00),
+              ),
+            ),
+          )
+        : const Celda(''),
     Celda('${i.cuota}', alinear: TextAlign.right),
     PopupMenuButton<String>(
       tooltip: 'Cambiar estado',

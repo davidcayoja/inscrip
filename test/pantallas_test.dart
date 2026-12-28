@@ -51,6 +51,7 @@ class RepoFalso implements InscripcionesRepositorio {
       nombre: 'PEREZ LOPEZ JUAN',
       responsable: 'Maria Lopez',
       telefono: '71234567',
+      usaTransporte: true,
       cuota: 350,
       estado: estado,
     ),
@@ -216,8 +217,11 @@ void main() {
     await t.enterText(campos.at(0), 'Perez Lopez Juan');
     await t.enterText(campos.at(5), 'Ana Lopez');
     await t.enterText(campos.at(6), '722');
+    await t.tap(find.text('Uso Transporte'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Grabar.Reg.'));
     await t.pump();
+    expect(repo.grabada?.usaTransporte, isTrue);
     expect(repo.grabada?.numero, 1);
     expect(repo.grabada?.responsable, 'Ana Lopez (madre)');
     expect(repo.grabada?.telefono, '722');
@@ -231,6 +235,7 @@ void main() {
       ListaInscripciones(gestion: 2027, repositorio: repo),
       const Size(1280, 720),
     );
+    expect(find.byIcon(Icons.directions_bus), findsOneWidget);
     await t.tap(find.text('Pendiente'));
     await t.pumpAndSettle();
     await t.tap(find.text('Anulado'));

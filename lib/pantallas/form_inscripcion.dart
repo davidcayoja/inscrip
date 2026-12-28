@@ -50,6 +50,7 @@ class _FormInscripcionState extends State<FormInscripcion> {
 
   String? _curso;
   DateTime? _fechaNac;
+  bool _usaTransporte = false;
 
   /// Número que le tocará al alumno en [_curso]; null si aún no se sabe.
   int? _numero;
@@ -151,6 +152,7 @@ class _FormInscripcionState extends State<FormInscripcion> {
       responsable: resp.nombres,
       telefono: resp.telefonos,
       domicilio: _domicilio.text,
+      usaTransporte: _usaTransporte,
       cuota: num.tryParse(_cuota.text.replaceAll(',', '.')) ?? 0,
       observaciones: _observaciones.text,
       cursoAnterior: a?.curso,
@@ -330,14 +332,60 @@ class _FormInscripcionState extends State<FormInscripcion> {
     );
   }
 
-  Widget _par(Widget a, Widget b) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(child: a),
-      const SizedBox(width: 8),
-      Expanded(child: b),
-    ],
-  );
+  /// Botón naranja que se activa (naranja fuerte) si el alumno usa el transporte escolar.
+  Widget _botonTransporte() {
+    const color = ColoresApp.primario;
+    return CampoEtiquetado(
+      etiqueta: 'Transporte:',
+      child: Semantics(
+        toggled: _usaTransporte,
+        child: Tooltip(
+          message: _usaTransporte
+              ? 'Usa transporte escolar. Pulse para quitar.'
+              : 'Pulse si el alumno usará transporte escolar.',
+          child: ZonaPulsable(
+            onTap: () => setState(() => _usaTransporte = !_usaTransporte),
+            builder: (_, encima) => AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              height: 26,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: _usaTransporte
+                    ? const Color(0xFFF57C00)
+                    : const Color(0xFFFFE0B2),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: ColoresApp.primario,
+                  width: encima ? 2 : 1,
+                ),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    Icon(
+                      _usaTransporte
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      size: 14,
+                      color: color,
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.directions_bus, size: 18, color: color),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Uso Transporte',
+                      style: estiloCampo.copyWith(color: color),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -472,18 +520,29 @@ class _FormInscripcionState extends State<FormInscripcion> {
             espacio,
             _seccionResponsables(),
             espacio,
-            _par(
-              _campo('Domicilio:', _domicilio),
-              _campo(
-                'Cuota mensual Bs:',
-                _cuota,
-                teclado: const TextInputType.numberWithOptions(decimal: true),
-                validar: (v) {
-                  if (v == null || v.trim().isEmpty) return null;
-                  final n = num.tryParse(v.replaceAll(',', '.'));
-                  return (n == null || n < 0) ? 'Monto no válido' : null;
-                },
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 5, child: _campo('Domicilio:', _domicilio)),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 3,
+                  child: _campo(
+                    'Cuota Bs:',
+                    _cuota,
+                    teclado: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    validar: (v) {
+                      if (v == null || v.trim().isEmpty) return null;
+                      final n = num.tryParse(v.replaceAll(',', '.'));
+                      return (n == null || n < 0) ? 'Monto no válido' : null;
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(flex: 4, child: _botonTransporte()),
+              ],
             ),
             espacio,
             _campo(

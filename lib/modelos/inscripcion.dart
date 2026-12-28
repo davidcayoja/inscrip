@@ -42,6 +42,9 @@ class Inscripcion {
   final String responsable;
   final String telefono;
   final String domicilio;
+
+  /// Usará el transporte escolar.
+  final bool usaTransporte;
   final num cuota;
   final String estado;
   final String observaciones;
@@ -66,6 +69,7 @@ class Inscripcion {
     this.responsable = '',
     this.telefono = '',
     this.domicilio = '',
+    this.usaTransporte = false,
     this.cuota = 0,
     this.estado = 'Pendiente',
     this.observaciones = '',
@@ -113,6 +117,7 @@ class Inscripcion {
     'telefono_alumno': telefonoAlumno.trim(),
     'telefono': armarResponsableJson(responsable, telefono),
     'domicilio': domicilio.trim(),
+    'usa_transporte': usaTransporte,
     'cuota': cuota == cuota.roundToDouble() ? cuota.round() : cuota,
     'estado': estado,
     'observaciones': observaciones.trim(),
@@ -137,6 +142,7 @@ class Inscripcion {
       responsable: resp.responsable,
       telefono: resp.telefono,
       domicilio: m['domicilio']?.toString() ?? '',
+      usaTransporte: m['usa_transporte'] == true,
       cuota: (m['cuota'] as num?) ?? 0,
       estado: m['estado']?.toString() ?? 'Pendiente',
       observaciones: m['observaciones']?.toString() ?? '',

@@ -29,6 +29,8 @@ create table if not exists public.inscripciones (
   -- [{"responsable": "..."}, {"telefono": "..."}]
   telefono         jsonb       not null default '[]'::jsonb,
   domicilio        text        not null default '',
+  -- true si el alumno usará el transporte escolar
+  usa_transporte   boolean     not null default false,
   cuota            numeric(10,2) not null default 0 check (cuota >= 0),
   estado           text        not null default 'Pendiente'
                                check (estado in ('Pendiente','Inscrito','Anulado')),
