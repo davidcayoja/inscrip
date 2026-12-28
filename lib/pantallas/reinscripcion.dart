@@ -59,6 +59,7 @@ class _ReinscripcionState extends State<Reinscripcion> {
         institucion: widget.institucion,
         gestion: widget.gestion,
         alumno: a,
+        repositorio: widget.repositorio,
       ),
     ),
   );

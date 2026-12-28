@@ -18,9 +18,13 @@ create table if not exists public.inscripciones (
                      '1SECUN','2SECUN','3SECUN','4SECUN','5SECUN','6SECUN')),
   -- Código corto, el mismo que ingresos_egresos.curso (PK, 1P … 6S)
   codigo_curso     text        not null,
+  -- Número correlativo del alumno en su curso y gestión (1, 2, 3 …)
+  numero           integer     not null check (numero > 0),
   nombre           text        not null,
   ci               text        not null default '',
   fecha_nacimiento date,
+  -- Teléfono del propio alumno (el de los responsables va en "telefono")
+  telefono_alumno  text        not null default '',
   -- Mismo formato que la columna "telefono" de las tablas de curso:
   -- [{"responsable": "..."}, {"telefono": "..."}]
   telefono         jsonb       not null default '[]'::jsonb,
@@ -39,6 +43,10 @@ create table if not exists public.inscripciones (
 
 create index if not exists inscripciones_gestion_curso_idx
   on public.inscripciones (gestion, curso);
+
+-- El número no se repite dentro del curso; el de un anulado no se reutiliza.
+create unique index if not exists inscripciones_numero_unico
+  on public.inscripciones (gestion, curso, numero);
 
 -- Un alumno antiguo solo puede tener una inscripción activa por gestión.
 create unique index if not exists inscripciones_antiguo_unico

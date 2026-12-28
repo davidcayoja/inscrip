@@ -56,6 +56,21 @@ class RepoFalso implements InscripcionesRepositorio {
     ),
   ];
 
+  /// Último número registrado por curso.
+  final ultimo = {'PKINDER': 4, '1BASICO': 12};
+  Inscripcion? grabada;
+
+  @override
+  Future<int> siguienteNumero(int gestion, String curso) async =>
+      (ultimo[curso] ?? 0) + 1;
+
+  @override
+  Future<Inscripcion> crear(Inscripcion i) async =>
+      grabada = Inscripcion.fromMap({
+        ...i.toMap(),
+        'numero': await siguienteNumero(i.gestion, i.curso),
+      });
+
   @override
   Future<void> cambiarEstado(int id, String nuevo) async => estado = nuevo;
 
@@ -176,6 +191,37 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Maria Lopez'), findsOneWidget);
+  });
+
+  testWidgets('El número sigue al último del curso y se graba', (t) async {
+    final repo = RepoFalso();
+    await abrir(
+      t,
+      FormInscripcion(institucion: kNombre, gestion: 2027, repositorio: repo),
+      const Size(1280, 720),
+    );
+    Future<void> elegir(String curso) async {
+      await t.tap(find.byType(DropdownButtonFormField<String>));
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('($curso)').last);
+      await t.pumpAndSettle();
+    }
+
+    await elegir('PKINDER');
+    expect(find.text('5'), findsOneWidget);
+    await elegir('KINDER');
+    expect(find.text('1'), findsOneWidget);
+
+    final campos = find.byType(TextFormField);
+    await t.enterText(campos.at(0), 'Perez Lopez Juan');
+    await t.enterText(campos.at(5), 'Ana Lopez');
+    await t.enterText(campos.at(6), '722');
+    await t.tap(find.text('Grabar.Reg.'));
+    await t.pump();
+    expect(repo.grabada?.numero, 1);
+    expect(repo.grabada?.responsable, 'Ana Lopez (madre)');
+    expect(repo.grabada?.telefono, '722');
+    await t.pumpAndSettle();
   });
 
   testWidgets('Lista: se puede cambiar el estado', (t) async {

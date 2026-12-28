@@ -10,6 +10,7 @@ void main() {
     nombre: '  perez   lopez juan ',
     responsable: 'Maria Lopez',
     telefono: '71234567',
+    telefonoAlumno: ' 60000001 ',
     cuota: 350.0,
   );
 
@@ -30,6 +31,7 @@ void main() {
     expect(i.id, 1);
     expect(i.responsable, 'Maria Lopez');
     expect(i.telefono, '71234567');
+    expect(i.telefonoAlumno, '60000001');
     expect(i.codigoCurso, '2P');
   });
 

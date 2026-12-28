@@ -81,7 +81,28 @@ class InscripcionesRepositorio {
     return lista;
   }
 
-  /// Inserta y devuelve la fila creada. Lanza [InscripcionException] si los
+  /// Número que le toca al próximo alumno de [curso]: el mayor registrado en
+  /// la gestión más uno, o 1 si no hay ninguno (o la tabla aún no se creó).
+  /// Cuenta también los anulados, para no repetir números.
+  Future<int> siguienteNumero(int gestion, String curso) async {
+    final List<Map<String, dynamic>> filas;
+    try {
+      filas = await _db
+          .from(Tablas.inscripciones)
+          .select('numero')
+          .eq('gestion', gestion)
+          .eq('curso', curso)
+          .order('numero', ascending: false)
+          .limit(1);
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST205') return 1; // la tabla no existe
+      rethrow;
+    }
+    if (filas.isEmpty) return 1;
+    return ((filas.first['numero'] as num?)?.toInt() ?? 0) + 1;
+  }
+
+  /// Inserta con el siguiente número del curso y devuelve la fila creada. Lanza [InscripcionException] si los
   /// datos no son válidos o el alumno ya está inscrito en esa gestión.
   Future<Inscripcion> crear(Inscripcion i) async {
     final errores = i.validar();
@@ -92,12 +113,23 @@ class InscripcionesRepositorio {
         'gestión ${i.gestion}.',
       );
     }
-    final fila = await _db
-        .from(Tablas.inscripciones)
-        .insert(i.toMap())
-        .select()
-        .single();
-    return Inscripcion.fromMap(fila);
+    // Si otra computadora tomó el mismo número a la vez, se pide otro.
+    for (var intento = 1; ; intento++) {
+      final numero = await siguienteNumero(i.gestion, i.curso);
+      try {
+        final fila = await _db
+            .from(Tablas.inscripciones)
+            .insert({...i.toMap(), 'numero': numero})
+            .select()
+            .single();
+        return Inscripcion.fromMap(fila);
+      } on PostgrestException catch (e) {
+        final repetido =
+            e.code == '23505' &&
+            e.message.contains('inscripciones_numero_unico');
+        if (!repetido || intento == 3) rethrow;
+      }
+    }
   }
 
   Future<void> cambiarEstado(int id, String estado) async {

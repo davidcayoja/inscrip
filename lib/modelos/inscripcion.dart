@@ -25,6 +25,10 @@ const List<String> kEstadosInscripcion = ['Pendiente', 'Inscrito', 'Anulado'];
 class Inscripcion {
   final int? id;
   final int gestion;
+
+  /// Número correlativo en su curso y gestión. Lo asigna el repositorio al
+  /// grabar; null si todavía no se grabó.
+  final int? numero;
   final TipoInscripcion tipo;
 
   /// Nombre de tabla del curso al que se inscribe (`2BASICO`).
@@ -32,6 +36,9 @@ class Inscripcion {
   final String nombre;
   final String ci;
   final DateTime? fechaNacimiento;
+
+  /// Teléfono del propio alumno; el de los responsables es [telefono].
+  final String telefonoAlumno;
   final String responsable;
   final String telefono;
   final String domicilio;
@@ -49,11 +56,13 @@ class Inscripcion {
   const Inscripcion({
     this.id,
     required this.gestion,
+    this.numero,
     required this.tipo,
     required this.curso,
     required this.nombre,
     this.ci = '',
     this.fechaNacimiento,
+    this.telefonoAlumno = '',
     this.responsable = '',
     this.telefono = '',
     this.domicilio = '',
@@ -91,7 +100,8 @@ class Inscripcion {
     return errores;
   }
 
-  /// Mapa para insertar/actualizar en Supabase (sin `id` ni `creado_en`).
+  /// Mapa para insertar/actualizar en Supabase (sin `id`, `numero` ni
+  /// `creado_en`).
   Map<String, dynamic> toMap() => {
     'gestion': gestion,
     'tipo': tipo.valor,
@@ -100,6 +110,7 @@ class Inscripcion {
     'nombre': normalizarNombre(nombre),
     'ci': ci.trim(),
     'fecha_nacimiento': fechaNacimiento?.toIso8601String().substring(0, 10),
+    'telefono_alumno': telefonoAlumno.trim(),
     'telefono': armarResponsableJson(responsable, telefono),
     'domicilio': domicilio.trim(),
     'cuota': cuota == cuota.roundToDouble() ? cuota.round() : cuota,
@@ -114,6 +125,7 @@ class Inscripcion {
     return Inscripcion(
       id: (m['id'] as num?)?.toInt(),
       gestion: (m['gestion'] as num).toInt(),
+      numero: (m['numero'] as num?)?.toInt(),
       tipo: TipoInscripcion.desde(m['tipo']?.toString()),
       curso: m['curso']?.toString() ?? '',
       nombre: m['nombre']?.toString() ?? '',
@@ -121,6 +133,7 @@ class Inscripcion {
       fechaNacimiento: DateTime.tryParse(
         m['fecha_nacimiento']?.toString() ?? '',
       ),
+      telefonoAlumno: m['telefono_alumno']?.toString() ?? '',
       responsable: resp.responsable,
       telefono: resp.telefono,
       domicilio: m['domicilio']?.toString() ?? '',

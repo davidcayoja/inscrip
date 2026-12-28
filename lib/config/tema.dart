@@ -16,6 +16,7 @@ class ColoresApp {
   // Tonos de las pantallas de menú, formularios y listados de `control`.
   static const Color contenedor = Color(0xFF1A365D);
   static const Color resaltado = Color(0xFF66AFFE);
+  static const Color fondoAzul = Color(0xFF9FCAFF);
   static const Color gris = Color(0xFFE5E9EB);
   static const Color grisClaro = Color(0xFFF1F4F6);
   static const Color contorno = Color(0xFF74777F);

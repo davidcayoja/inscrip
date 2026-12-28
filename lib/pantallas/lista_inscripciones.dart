@@ -53,6 +53,7 @@ class _ListaInscripcionesState extends State<ListaInscripciones> {
 
   static const _columnas = [
     ColumnaTabla('Curso', ancho: 52),
+    ColumnaTabla('Nº', ancho: 36),
     ColumnaTabla('Nombre Estudiante', flex: 5),
     ColumnaTabla('Tipo', ancho: 66),
     ColumnaTabla('Responsables', flex: 4),
@@ -69,6 +70,7 @@ class _ListaInscripcionesState extends State<ListaInscripciones> {
 
   List<Widget> _celdas(Inscripcion i) => [
     Celda(i.codigoCurso, color: ColoresApp.secundario, negrita: true),
+    Celda('${i.numero ?? ''}'),
     Celda(i.nombre),
     Celda(i.tipo.valor),
     Celda(i.responsable),
