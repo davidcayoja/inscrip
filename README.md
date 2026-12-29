@@ -12,5 +12,5 @@ flutter test
 ```
 
 - Configuración: copiar `.env.example` a `.env` (credenciales de `control`).
-- Base de datos: `supabase/migrations/001_inscripciones.sql` (ejecutar a mano).
+- Base de datos: `supabase/migrations/*.sql` (ejecutar a mano, en orden).
 - Decisiones pendientes: [docs/CONSIDERACIONES.md](docs/CONSIDERACIONES.md).

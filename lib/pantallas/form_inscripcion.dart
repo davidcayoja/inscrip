@@ -3,10 +3,12 @@ import 'package:intl/intl.dart';
 
 import '../config/tema.dart';
 import '../modelos/inscripcion.dart';
+import '../modelos/transporte.dart';
 import '../servicios/cursos.dart';
 import '../servicios/inscripciones_repositorio.dart';
 import '../servicios/responsables.dart';
 import '../widgets/comunes.dart';
+import 'edicion_transporte.dart';
 
 /// Formulario de inscripción. Sin [alumno] es un alumno nuevo; con [alumno]
 /// es la reinscripción de un alumno de la gestión actual (datos precargados
@@ -50,7 +52,9 @@ class _FormInscripcionState extends State<FormInscripcion> {
 
   String? _curso;
   DateTime? _fechaNac;
-  bool _usaTransporte = false;
+
+  /// null si el alumno no usará transporte escolar.
+  DatosTransporte? _transporte;
 
   /// Número que le tocará al alumno en [_curso]; null si aún no se sabe.
   int? _numero;
@@ -152,7 +156,7 @@ class _FormInscripcionState extends State<FormInscripcion> {
       responsable: resp.nombres,
       telefono: resp.telefonos,
       domicilio: _domicilio.text,
-      usaTransporte: _usaTransporte,
+      transporte: _transporte,
       cuota: num.tryParse(_cuota.text.replaceAll(',', '.')) ?? 0,
       observaciones: _observaciones.text,
       cursoAnterior: a?.curso,
@@ -332,27 +336,42 @@ class _FormInscripcionState extends State<FormInscripcion> {
     );
   }
 
-  /// Botón naranja que se activa (naranja fuerte) si el alumno usa el transporte escolar.
+  Future<void> _editarTransporte() async {
+    final r = await mostrarEdicionTransporte(
+      context,
+      repositorio: _repo,
+      nombre: normalizarNombre(_nombre.text),
+      domicilio: _domicilio.text.trim(),
+      actual: _transporte,
+    );
+    if (r == null || !mounted) return;
+    setState(() {
+      _transporte = r.transporte;
+      _domicilio.text = r.domicilio;
+    });
+  }
+
+  /// Botón naranja que abre la edición de transporte; queda en naranja fuerte
+  /// si el alumno usa el transporte escolar.
   Widget _botonTransporte() {
     const color = ColoresApp.primario;
+    final usa = _transporte != null;
     return CampoEtiquetado(
       etiqueta: 'Transporte:',
       child: Semantics(
-        toggled: _usaTransporte,
+        toggled: usa,
         child: Tooltip(
-          message: _usaTransporte
-              ? 'Usa transporte escolar. Pulse para quitar.'
+          message: usa
+              ? 'Usa transporte escolar. Pulse para ver o quitar.'
               : 'Pulse si el alumno usará transporte escolar.',
           child: ZonaPulsable(
-            onTap: () => setState(() => _usaTransporte = !_usaTransporte),
+            onTap: _editarTransporte,
             builder: (_, encima) => AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               height: 26,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
-                color: _usaTransporte
-                    ? const Color(0xFFF57C00)
-                    : const Color(0xFFFFE0B2),
+                color: usa ? const Color(0xFFF57C00) : const Color(0xFFFFE0B2),
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: ColoresApp.primario,
@@ -364,9 +383,7 @@ class _FormInscripcionState extends State<FormInscripcion> {
                 child: Row(
                   children: [
                     Icon(
-                      _usaTransporte
-                          ? Icons.check_circle
-                          : Icons.radio_button_unchecked,
+                      usa ? Icons.check_circle : Icons.radio_button_unchecked,
                       size: 14,
                       color: color,
                     ),
@@ -544,6 +561,14 @@ class _FormInscripcionState extends State<FormInscripcion> {
                 Expanded(flex: 4, child: _botonTransporte()),
               ],
             ),
+            if (_transporte case final t?)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Transporte: ${t.resumen}',
+                  style: estiloCampo.copyWith(fontSize: 11),
+                ),
+              ),
             espacio,
             _campo(
               'Observaciones:',

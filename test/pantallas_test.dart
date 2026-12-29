@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inscrip/config/tema.dart';
 import 'package:inscrip/modelos/configuracion.dart';
 import 'package:inscrip/modelos/inscripcion.dart';
+import 'package:inscrip/modelos/transporte.dart';
 import 'package:inscrip/pantallas/form_inscripcion.dart';
 import 'package:inscrip/pantallas/inicio.dart';
 import 'package:inscrip/pantallas/lista_inscripciones.dart';
@@ -51,11 +52,19 @@ class RepoFalso implements InscripcionesRepositorio {
       nombre: 'PEREZ LOPEZ JUAN',
       responsable: 'Maria Lopez',
       telefono: '71234567',
-      usaTransporte: true,
+      transporte: const DatosTransporte(lugar: 'Zona Sur'),
       cuota: 350,
       estado: estado,
     ),
   ];
+
+  @override
+  Future<OpcionesTransporte> opcionesTransporte() async =>
+      OpcionesTransporte.desdeFilas([
+        {'destino': 'Zona Sur', 'nombrec': 'Juan Rojas'},
+        {'destino': 'Centro ', 'nombrec': 'Juan Rojas'},
+        {'destino': '', 'nombrec': null},
+      ]);
 
   /// Último número registrado por curso.
   final ultimo = {'PKINDER': 4, '1BASICO': 12};
@@ -217,15 +226,90 @@ void main() {
     await t.enterText(campos.at(0), 'Perez Lopez Juan');
     await t.enterText(campos.at(5), 'Ana Lopez');
     await t.enterText(campos.at(6), '722');
+    // Transporte: la ventana, como en admin.
     await t.tap(find.text('Uso Transporte'));
     await t.pumpAndSettle();
+    expect(find.text('EDICIÓN TRANSPORTE ALUMNO'), findsOneWidget);
+    expect(find.text('PEREZ LOPEZ JUAN'), findsOneWidget);
+    await t.tap(find.text('Graba'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Escriba el lugar'), findsOneWidget);
+    await t.tap(find.byTooltip('Seleccionar lugar / destino'));
+    await t.pumpAndSettle();
+    expect(find.text('Centro'), findsOneWidget);
+    await t.tap(find.text('Zona Sur'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Seleccionar conductor'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Juan Rojas'));
+    await t.pumpAndSettle();
+    final enVentana = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(TextField),
+    );
+    await t.enterText(enVentana.at(0), 'Calle 1');
+    await t.enterText(enVentana.at(2), '150,5');
+    await t.tap(find.text('Graba'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('número entero'), findsOneWidget);
+    await t.enterText(enVentana.at(2), '150,00');
+    await t.tap(find.text('Graba'));
+    await t.pumpAndSettle();
+    expect(
+      find.text('Transporte: Zona Sur · Juan Rojas · Bs 150'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Grabar.Reg.'));
     await t.pump();
-    expect(repo.grabada?.usaTransporte, isTrue);
+    expect(repo.grabada?.domicilio, 'Calle 1');
+    final m = repo.grabada!.toMap();
+    expect(
+      [m['usa_transporte'], m['lugar'], m['cuotatrans'], m['conductor']],
+      [true, 'Zona Sur', 150, 'Juan Rojas'],
+    );
+    expect(m['cuotatrans'], isA<int>());
     expect(repo.grabada?.numero, 1);
     expect(repo.grabada?.responsable, 'Ana Lopez (madre)');
     expect(repo.grabada?.telefono, '722');
     await t.pumpAndSettle();
+  });
+
+  testWidgets('Transporte: deshacer no cambia nada y se puede quitar', (
+    t,
+  ) async {
+    await abrir(
+      t,
+      FormInscripcion(
+        institucion: kNombre,
+        gestion: 2027,
+        repositorio: RepoFalso(),
+      ),
+      const Size(400, 700),
+    );
+    Future<void> abrirVentana() async {
+      await t.tap(find.text('Uso Transporte'));
+      await t.pumpAndSettle();
+    }
+
+    await abrirVentana();
+    await t.tap(find.byTooltip('Deshacer / Cancelar edición'));
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+
+    await abrirVentana();
+    final campos = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(TextField),
+    );
+    await t.enterText(campos.at(1), 'Centro');
+    await t.tap(find.text('Graba'));
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+    await abrirVentana();
+    await t.tap(find.text('Quitar transporte'));
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.check_circle), findsNothing);
   });
 
   testWidgets('Lista: se puede cambiar el estado', (t) async {

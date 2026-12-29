@@ -1,5 +1,6 @@
 import '../servicios/cursos.dart' as cursos;
 import '../servicios/responsable_json.dart';
+import 'transporte.dart';
 
 /// Tipo de inscripción.
 enum TipoInscripcion {
@@ -43,8 +44,9 @@ class Inscripcion {
   final String telefono;
   final String domicilio;
 
-  /// Usará el transporte escolar.
-  final bool usaTransporte;
+  /// Datos del transporte escolar; null si no lo usará.
+  final DatosTransporte? transporte;
+  bool get usaTransporte => transporte != null;
   final num cuota;
   final String estado;
   final String observaciones;
@@ -69,7 +71,7 @@ class Inscripcion {
     this.responsable = '',
     this.telefono = '',
     this.domicilio = '',
-    this.usaTransporte = false,
+    this.transporte,
     this.cuota = 0,
     this.estado = 'Pendiente',
     this.observaciones = '',
@@ -118,6 +120,12 @@ class Inscripcion {
     'telefono': armarResponsableJson(responsable, telefono),
     'domicilio': domicilio.trim(),
     'usa_transporte': usaTransporte,
+    // Columnas de 002_transporte.sql: solo se envían si hacen falta.
+    if (transporte case final t?) ...{
+      'lugar': t.lugar,
+      'cuotatrans': t.cuota,
+      'conductor': t.conductor,
+    },
     'cuota': cuota == cuota.roundToDouble() ? cuota.round() : cuota,
     'estado': estado,
     'observaciones': observaciones.trim(),
@@ -142,7 +150,13 @@ class Inscripcion {
       responsable: resp.responsable,
       telefono: resp.telefono,
       domicilio: m['domicilio']?.toString() ?? '',
-      usaTransporte: m['usa_transporte'] == true,
+      transporte: m['usa_transporte'] == true
+          ? DatosTransporte(
+              lugar: m['lugar']?.toString() ?? '',
+              cuota: (m['cuotatrans'] as num?) ?? 0,
+              conductor: m['conductor']?.toString() ?? '',
+            )
+          : null,
       cuota: (m['cuota'] as num?) ?? 0,
       estado: m['estado']?.toString() ?? 'Pendiente',
       observaciones: m['observaciones']?.toString() ?? '',

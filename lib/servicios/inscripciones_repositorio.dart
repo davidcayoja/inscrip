@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../modelos/configuracion.dart';
 import '../modelos/inscripcion.dart';
+import '../modelos/transporte.dart';
 import 'cursos.dart';
 import 'responsable_json.dart';
 import 'tablas.dart';
@@ -67,6 +68,12 @@ class InscripcionesRepositorio {
     return Configuracion.fromMap(fila);
   }
 
+  /// Destinos y conductores del transporte escolar.
+  Future<OpcionesTransporte> opcionesTransporte() async =>
+      OpcionesTransporte.desdeFilas(
+        await _db.from(Tablas.conductores).select('destino, nombrec'),
+      );
+
   // ── Inscripciones ────────────────────────────────────────────────
 
   Future<List<Inscripcion>> listar(int gestion, {String? curso}) async {
@@ -124,6 +131,12 @@ class InscripcionesRepositorio {
             .single();
         return Inscripcion.fromMap(fila);
       } on PostgrestException catch (e) {
+        if (e.code == 'PGRST204') {
+          throw InscripcionException(
+            'A la tabla "inscripciones" le falta una columna. Ejecute los '
+            'scripts de supabase/migrations/ en Supabase. (${e.message})',
+          );
+        }
         final repetido =
             e.code == '23505' &&
             e.message.contains('inscripciones_numero_unico');

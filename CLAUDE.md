@@ -48,7 +48,9 @@ the login shows because `configura` returns no rows before signing in.
 ## Data rules
 
 - Only table this app writes: `inscripciones`
-  (`supabase/migrations/001_inscripciones.sql`, applied manually).
+  (`supabase/migrations/*.sql`, applied manually and in order).
 - control's course tables and `ingresos_egresos` are read-only from here
   until the open decisions in `docs/CONSIDERACIONES.md` are settled.
+- `conductores` (destinations and drivers, maintained by `../admin`) and
+  `configura` are read-only too.
 - A control student is identified by course table + `numero`.

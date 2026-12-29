@@ -17,6 +17,10 @@ class Tablas {
   /// Datos generales de la institución (solo lectura).
   static const String configura = 'configura';
 
+  /// Destinos (`destino`) y conductores (`nombrec`) del transporte escolar;
+  /// los mantiene `admin` (solo lectura).
+  static const String conductores = 'conductores';
+
   // Las tablas de alumnos son una por curso y se llaman como el curso
   // (PKINDER, 1BASICO, …): ver servicios/cursos.dart.
 }
